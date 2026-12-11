@@ -24,7 +24,9 @@ CXX ?= clang++
 BREW ?= $(shell brew --prefix)
 # openal-soft, curl and zlib are keg-only in Homebrew; their pkgconfig dirs are
 # embedded into the pkg-config invocation so every $(shell) call below sees them.
-KFX_PKG_CONFIG_PATH := $(BREW)/opt/openal-soft/lib/pkgconfig:$(BREW)/opt/curl/lib/pkgconfig:$(BREW)/opt/zlib/lib/pkgconfig
+# readline: keg-only, but Homebrew sdl3-mixer -> fluidsynth requires it, so without
+# it `pkg-config --libs sdl3-mixer` fails and -lSDL3_mixer drops off the link.
+KFX_PKG_CONFIG_PATH := $(BREW)/opt/readline/lib/pkgconfig:$(BREW)/opt/openal-soft/lib/pkgconfig:$(BREW)/opt/curl/lib/pkgconfig:$(BREW)/opt/zlib/lib/pkgconfig
 PKG_CONFIG ?= PKG_CONFIG_PATH="$(KFX_PKG_CONFIG_PATH):$$PKG_CONFIG_PATH" $(BREW)/bin/pkg-config
 
 # UNIVERSAL=1: arm64 + x86_64, linked only against the static libraries built by

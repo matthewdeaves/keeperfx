@@ -36,7 +36,7 @@ format change, dkfans/keeperfx#5424); start new games or finish old ones on
 
 **The KeeperFX data must match too.** The 1.4.0 release data is too old for this
 engine (e.g. the main menu's first button shows no text). Each release here
-includes `KeeperFX-data-update.zip`, built from the same commit: unzip it over
+includes `KeeperFX-data-update.zip`, built from the same engine source: unzip it over
 your KeeperFX folder. Your own Dungeon Keeper files and `keeperfx.cfg` are not
 touched.
 
@@ -104,7 +104,8 @@ editions on [GOG](https://www.gog.com/game/dungeon_keeper) /
 in [`docs/files_required_from_original_dk.txt`](docs/files_required_from_original_dk.txt).
 
 The app needs **macOS 11 or later** on an Apple Silicon or Intel Mac. Tested on
-a MacBook Air (M5, macOS 26 and 27) with **Dungeon Keeper Gold** from GOG.
+a MacBook Air (M5, macOS 26 and 27) with **Dungeon Keeper Gold** from GOG; the
+Intel version so far only under Rosetta on that Mac.
 
 ## macOS: build from source
 
@@ -124,6 +125,11 @@ brew install cmake pkg-config dylibbundler          # build tools only
 tools/build_macos_universal_deps.sh                 # every library, universal + static
 CFLAGS="-O3 -arch arm64 -arch x86_64 -mmacosx-version-min=11.0" ./tools/build_macos_deps.sh
 make -f macos.mk UNIVERSAL=1 -j"$(sysctl -n hw.ncpu)"
+APP_VERSION=1.6.0 ./tools/make_macos_app.sh          # version = the macos-v* tag
+tools/make_macos_dmg.sh --stage dist/KeeperFX.app <KeeperFX data> dist/keeperfx.cfg dist/KeeperFX-stage
+# sign + notarise the two apps in dist/KeeperFX-stage (hardened runtime;
+# KeeperFX.app with tools/macos_dmg/keeperfx.entitlements), then:
+tools/make_macos_dmg.sh --from-stage dist/KeeperFX-stage dist/KeeperFX.dmg
 ```
 
 ## macOS: package a self-contained `KeeperFX.app`

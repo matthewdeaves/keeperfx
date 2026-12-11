@@ -27,6 +27,18 @@ BREW ?= $(shell brew --prefix)
 KFX_PKG_CONFIG_PATH := $(BREW)/opt/openal-soft/lib/pkgconfig:$(BREW)/opt/curl/lib/pkgconfig:$(BREW)/opt/zlib/lib/pkgconfig
 PKG_CONFIG ?= PKG_CONFIG_PATH="$(KFX_PKG_CONFIG_PATH):$$PKG_CONFIG_PATH" $(BREW)/bin/pkg-config
 
+# UNIVERSAL=1: arm64 + x86_64, linked only against the static libraries built by
+# tools/build_macos_universal_deps.sh (no Homebrew libraries). Used for releases.
+UNIVERSAL ?= 0
+ifeq ($(UNIVERSAL),1)
+UNIVERSAL_DEPS ?= deps/macos-universal
+MACOS_MIN ?= 11.0
+PKG_CONFIG := PKG_CONFIG_LIBDIR="$(abspath $(UNIVERSAL_DEPS))/lib/pkgconfig" PKG_CONFIG_PATH= $(BREW)/bin/pkg-config --static
+DEP_PREFIX = $(UNIVERSAL_DEPS)
+else
+DEP_PREFIX = $(BREW)
+endif
+
 # Mirrors build/cmake/modules/BuildTargets.cmake: every .c/.cpp under src/, minus
 # the functional-test harness and the Windows-only platform files. Globbing keeps
 # this in step with upstream adding, renaming or removing files.
@@ -47,7 +59,7 @@ KFX_INCLUDES = \
 	-Ideps/astronomy/include \
 	-Ideps/enet6/include \
 	-Ideps/glad/include \
-	-I$(BREW)/include \
+	-I$(DEP_PREFIX)/include \
 	$(shell $(PKG_CONFIG) --cflags-only-I luajit) \
 	$(shell $(PKG_CONFIG) --cflags-only-I libavformat) \
 	$(shell $(PKG_CONFIG) --cflags-only-I openal) \
@@ -55,7 +67,11 @@ KFX_INCLUDES = \
 	$(shell $(PKG_CONFIG) --cflags-only-I sdl3-image) \
 	$(shell $(PKG_CONFIG) --cflags-only-I sdl3-mixer)
 
+ifeq ($(UNIVERSAL),1)
+ARCHFLAGS = -arch arm64 -arch x86_64 -mmacosx-version-min=$(MACOS_MIN)
+else
 ARCHFLAGS = -arch arm64
+endif
 
 WARNFLAGS = -Wall -Wextra -Wno-unused-parameter -Wno-unknown-pragmas -Wno-sign-compare \
 	-Wno-deprecated-declarations -Wno-format-truncation -Wno-nullability-completeness
@@ -80,7 +96,7 @@ KFX_CXXFLAGS += -DBFDEBUG_LEVEL=0 -O3 $(ARCHFLAGS) -std=gnu++20 $(DARWINFLAGS) $
 KFX_LDFLAGS += \
 	$(ARCHFLAGS) \
 	-Wl,-export_dynamic \
-	-L$(BREW)/lib \
+	-L$(DEP_PREFIX)/lib \
 	-Ldeps/astronomy -lastronomy \
 	-Ldeps/centijson -ljson \
 	-Ldeps/enet6 -lenet6 \
@@ -139,6 +155,10 @@ $(KFX_C_OBJECTS): obj/%.o: src/%.c src/ver_defs.h | obj
 $(KFX_CXX_OBJECTS): obj/%.o: src/%.cpp src/ver_defs.h | obj
 	$(MKDIR) $(dir $@)
 	$(CXX) $(KFX_CXXFLAGS) -c $< -o $@
+
+# KeeperFX compiles its own dr_mp3; keep it file-local so it can't clash with the
+# copy inside a static SDL3_mixer (UNIVERSAL=1 build).
+obj/bflib_sndlib.o: KFX_CXXFLAGS += -DDRMP3_API=static -Wno-unused-function
 
 $(TOML_OBJECTS): obj/centitoml/%.o: deps/centitoml/%.c | obj/centitoml
 	$(CC) $(TOML_CFLAGS) -c $< -o $@

@@ -1,24 +1,20 @@
-KeeperFX for Apple Silicon (unofficial fork)
-============================================
+KeeperFX for Mac (unofficial fork)
+==================================
 
-You need: an Apple Silicon Mac (macOS 15 or later) and your own copy of
-Dungeon Keeper or Dungeon Keeper Gold (GOG, EA, Steam, or the original CD).
-The original game files can't be included here.
+You need: a Mac with Apple Silicon or an Intel processor, macOS 11 or later,
+and your own copy of Dungeon Keeper or Dungeon Keeper Gold (GOG, EA, Steam, or
+the original CD). The original game files can't be included here.
 
-1. Drag the "KeeperFX" folder from this disk image to somewhere on your Mac
-   (Applications, Documents, Desktop - anywhere you can write to).
+1. Drag the "KeeperFX" folder from this disk image to Applications.
 
-2. Open Terminal and clear the "downloaded from the internet" flag once
-   (the app is ad-hoc signed, not notarized). Type this, a space, then drag the
-   KeeperFX folder into the Terminal window, and press Return:
+2. In the KeeperFX folder, open "Add Dungeon Keeper Files" and choose the
+   folder that has your Dungeon Keeper files. (GOG: use the files inside its
+   CD image - mount or extract it first.)
 
-       xattr -dr com.apple.quarantine
+3. Open KeeperFX.app.
 
-3. In the KeeperFX folder, double-click "Add Dungeon Keeper Files.command" and
-   drag your Dungeon Keeper folder into the window when asked. (GOG: use the
-   files inside its CD image - mount or extract it first.)
-
-4. Open KeeperFX.app. If macOS asks for access to the folder, click Allow.
+The apps are signed and notarised by Apple, so macOS opens them after its usual
+"downloaded from the internet" question.
 
 Your saves, settings and screenshots go in ~/Library/Application Support/KeeperFX.
 keeperfx.cfg is an optional starter config; the game works without editing it.

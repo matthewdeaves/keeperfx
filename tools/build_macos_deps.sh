@@ -13,7 +13,7 @@ set -e
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$(mktemp -d)"
-CFLAGS="-O3 -arch arm64"
+CFLAGS="${CFLAGS:--O3 -arch arm64}"
 echo "Working in $WORK"
 
 # Pin each source-only dep to a known-good commit so the static libs are
@@ -39,14 +39,14 @@ clone_pinned https://github.com/mity/centijson.git "$CENTIJSON_REF" "$WORK/centi
 mkdir -p "$ROOT/deps/centijson/include"
 cp "$WORK"/centijson/src/*.h "$ROOT/deps/centijson/include/"
 ( cd "$WORK/centijson/src" && clang $CFLAGS -c json.c json-dom.c json-ptr.c value.c )
-ar rcs "$ROOT/deps/centijson/libjson.a" "$WORK"/centijson/src/*.o
+libtool -static -o "$ROOT/deps/centijson/libjson.a" "$WORK"/centijson/src/*.o
 
 echo "== astronomy =="
 clone_pinned https://github.com/cosinekitty/astronomy.git "$ASTRONOMY_REF" "$WORK/astronomy"
 mkdir -p "$ROOT/deps/astronomy/include"
 cp "$WORK/astronomy/source/c/astronomy.h" "$ROOT/deps/astronomy/include/"
 ( cd "$WORK/astronomy/source/c" && clang $CFLAGS -c astronomy.c )
-ar rcs "$ROOT/deps/astronomy/libastronomy.a" "$WORK"/astronomy/source/c/astronomy.o
+libtool -static -o "$ROOT/deps/astronomy/libastronomy.a" "$WORK"/astronomy/source/c/astronomy.o
 
 echo "== enet6 =="
 clone_pinned https://github.com/SirLynix/enet6.git "$ENET6_REF" "$WORK/enet6"
@@ -54,7 +54,7 @@ mkdir -p "$ROOT/deps/enet6/include/enet6"
 cp -r "$WORK"/enet6/include/enet6/* "$ROOT/deps/enet6/include/enet6/"
 ( cd "$WORK/enet6/src" && clang $CFLAGS -DHAS_SOCKLEN_T=1 -I"$WORK/enet6/include" \
     -c address.c callbacks.c compress.c host.c list.c packet.c peer.c protocol.c unix.c )
-ar rcs "$ROOT/deps/enet6/libenet6.a" "$WORK"/enet6/src/*.o
+libtool -static -o "$ROOT/deps/enet6/libenet6.a" "$WORK"/enet6/src/*.o
 
 rm -rf "$WORK"
 echo "Done. Built deps/{astronomy,centijson,enet6} for arm64."

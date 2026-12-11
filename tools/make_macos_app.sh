@@ -91,8 +91,11 @@ add_runtime_dylib() {
 # dlopen'd any more -- the old sdl2-compat shim, which loaded SDL3 at runtime
 # from @loader_path and had to be bundled by hand, is gone. Verify the direct
 # dependency landed rather than trusting it silently.
-test -n "$(ls "$LIBS"/libSDL3.*dylib 2>/dev/null)" \
-    || { echo "error: libSDL3 was not bundled into Contents/libs" >&2; exit 1; }
+# (A universal release build links SDL3 statically, so there is nothing to bundle.)
+if otool -L "$APP/Contents/MacOS/keeperfx" | grep -q 'libSDL3\.'; then
+    test -n "$(ls "$LIBS"/libSDL3.*dylib 2>/dev/null)" \
+        || { echo "error: libSDL3 was not bundled into Contents/libs" >&2; exit 1; }
+fi
 
 # --- SDL3_mixer audio decoders (loaded at runtime) ---------------------------
 # SDL3_mixer pulls in its Ogg/FLAC/MP3/Opus/MOD decoders at runtime, so on a Mac
@@ -152,6 +155,7 @@ test -f "$APP/Contents/Resources/fxdata/sounds.cfg" \
 # Declare the macOS the bundle really needs: the highest minimum OS of the
 # engine and its bundled dylibs (Homebrew bottles follow the build machine).
 MIN_MACOS=$(for f in "$APP/Contents/MacOS/keeperfx" "$APP"/Contents/libs/*.dylib; do
+    [ -f "$f" ] || continue
     otool -l "$f" | awk '$1 == "minos" {print $2}'
 done | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)
 [ -n "$MIN_MACOS" ] || { echo "error: could not read the bundle's minimum macOS" >&2; exit 1; }
@@ -170,7 +174,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleExecutable</key><string>keeperfx</string>
     ${ICON_KEY}
     <key>LSMinimumSystemVersion</key><string>${MIN_MACOS}</string>
-    <key>LSArchitecturePriority</key><array><string>arm64</string></array>
+    <key>LSArchitecturePriority</key><array><string>arm64</string><string>x86_64</string></array>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSDesktopFolderUsageDescription</key><string>KeeperFX needs to read its game data files (data, sound, campaigns) from the folder it was placed in.</string>
     <key>NSDocumentsFolderUsageDescription</key><string>KeeperFX needs to read its game data files (data, sound, campaigns) from the folder it was placed in.</string>
@@ -188,6 +192,8 @@ echo 'APPL????' > "$APP/Contents/PkgInfo"
 # stable app identity to attach the user's folder-access grant to (needed for
 # the privacy prompt described in the Info.plist usage strings).
 find "$APP/Contents/libs" -name '*.dylib' -exec codesign --force --sign - {} +
+# A static (UNIVERSAL=1) build bundles nothing; drop the empty folder.
+rmdir "$APP/Contents/libs" 2>/dev/null || true
 codesign --force --sign - "$APP"
 
 echo "== verifying bundle is self-contained (no Homebrew/local paths) =="

@@ -1,25 +1,33 @@
-# KeeperFX — Apple Silicon fork
+# KeeperFX — macOS fork
 
 Unofficial fork of [KeeperFX](https://github.com/dkfans/keeperfx), the
-open-source Dungeon Keeper remake, with a native Apple Silicon (arm64) macOS
-build. Not affiliated with or endorsed by the KeeperFX team; no support; the app
-is ad-hoc signed, not notarized. The fork ends when upstream ships an official
-macOS build. For the game itself, and on Windows/Linux, use
+open-source Dungeon Keeper remake, with a native macOS build for Apple Silicon
+and Intel Macs. Not affiliated with or endorsed by the KeeperFX team; no
+support. Releases are Developer ID signed and notarised by Apple. The fork ends
+when upstream ships an official macOS build. For the game itself, and on Windows/Linux, use
 **https://github.com/dkfans/keeperfx**.
 
-## Download (Apple Silicon)
+## Download (Apple Silicon and Intel, macOS 11 or later)
 
-Self-contained **`KeeperFX.app`** (currently `macos-v1.5.2`, tags `macos-v*`):
+Self-contained **`KeeperFX.app`** (currently `macos-v1.6.0`, tags `macos-v*`):
 **https://github.com/matthewdeaves/keeperfx/releases/latest**
 
 For a first install, download **`KeeperFX.dmg`** from that page: it has the game,
-KeeperFX's own data, and a helper that adds your own Dungeon Keeper files (from
-GOG, EA, Steam or the CD; they can't be shipped). Follow `READ ME FIRST.txt` on
-the disk image. Already have a KeeperFX folder? Use `KeeperFX.app.zip` and
+KeeperFX's own data, and a helper app that adds your own Dungeon Keeper files
+(from GOG, EA, Steam or the CD; they can't be shipped). Drag the `KeeperFX`
+folder to Applications, open `Add Dungeon Keeper Files`, choose your Dungeon
+Keeper folder, then open `KeeperFX.app`. `READ ME FIRST.txt` on the disk image
+says the same. Already have a KeeperFX folder? Use `KeeperFX.app.zip` and
 `KeeperFX-data-update.zip` instead (see below). Folder-layout notes are under
 [macOS: running](#macos-running); or [build it yourself](#macos-build-from-source).
 
-**macos-v1.5.2 is rebased onto upstream `dkfans/keeperfx` as of 2026-10-23**
+**macos-v1.6.0** is the same engine as `macos-v1.5.2`, now one universal app
+(Apple Silicon + Intel) for macOS 11 and later, Developer ID signed and notarised
+by Apple, so it opens without any Terminal command or "Open Anyway" step. Every
+library is built from source and linked statically; the Dungeon Keeper files
+helper is now a small app instead of a Terminal script.
+
+**macos-v1.5.2 was rebased onto upstream `dkfans/keeperfx` as of 2026-10-23**
 (`cb7fc54fa`, 130 commits since the previous release): multiplayer spectators and
 client-side prediction, replay rewind (hold backspace), and many gameplay and
 OpenGL fixes. **Saves made by older builds will not load** (upstream's save
@@ -36,7 +44,7 @@ touched.
 
 What this fork adds on top of upstream `dkfans/keeperfx`:
 
-### Apple Silicon / arm64
+### macOS: Apple Silicon and Intel
 - **Native arm64 build** (`macos.mk`), plus a self-contained, self-locating `KeeperFX.app` that bundles
   its dylibs and its own config defaults (so it still works dropped next to an
   older KeeperFX data install).
@@ -95,8 +103,8 @@ editions on [GOG](https://www.gog.com/game/dungeon_keeper) /
 [Steam](https://store.steampowered.com/app/1996630/Dungeon_Keeper_Gold/)) listed
 in [`docs/files_required_from_original_dk.txt`](docs/files_required_from_original_dk.txt).
 
-The app needs an **Apple Silicon Mac on macOS 15 or later**. Tested on a MacBook
-Air (M5, macOS 26 and 27) with **Dungeon Keeper Gold** from GOG.
+The app needs **macOS 11 or later** on an Apple Silicon or Intel Mac. Tested on
+a MacBook Air (M5, macOS 26 and 27) with **Dungeon Keeper Gold** from GOG.
 
 ## macOS: build from source
 
@@ -109,14 +117,24 @@ make -f macos.mk -j"$(sysctl -n hw.ncpu)"   # -> bin/keeperfx (arm64 Mach-O)
 
 The full write-up is in [`docs/MACOS_ARM64_PORT.md`](docs/MACOS_ARM64_PORT.md).
 
+### Universal release build (arm64 + x86_64, macOS 11+)
+
+```sh
+brew install cmake pkg-config dylibbundler          # build tools only
+tools/build_macos_universal_deps.sh                 # every library, universal + static
+CFLAGS="-O3 -arch arm64 -arch x86_64 -mmacosx-version-min=11.0" ./tools/build_macos_deps.sh
+make -f macos.mk UNIVERSAL=1 -j"$(sysctl -n hw.ncpu)"
+```
+
 ## macOS: package a self-contained `KeeperFX.app`
 
 ```sh
 tools/make_macos_app.sh          # -> dist/KeeperFX.app
 ```
 
-This bundles the engine's libraries (via `dylibbundler`) and ad-hoc signs it, so
-the `.app` runs with **no Homebrew installed**.
+This bundles the engine's libraries (via `dylibbundler`; a `UNIVERSAL=1` build
+has none to bundle) and ad-hoc signs it, so the `.app` runs with **no Homebrew
+installed**. Releases are then Developer ID signed and notarised.
 
 ## macOS: running
 
@@ -133,11 +151,8 @@ YourKeeperFX/            <- any folder (including Desktop/Documents)
 
 Double-click `KeeperFX.app`. On first launch:
 
-- **If you downloaded the `.app`**, macOS blocks it with "Apple could not
-  verify…" (it's ad-hoc signed, not notarized). Clear the download flag once — in
-  Terminal: `xattr -dr com.apple.quarantine /path/to/KeeperFX.app` — or
-  double-click, then System Settings → Privacy & Security → **Open Anyway**. (A
-  locally built `.app` has no such flag and just opens.)
+- macOS asks once whether to open an app downloaded from the internet; click
+  **Open**. Releases are notarised, so there is no other step.
 - If the folder is privacy-protected (Desktop, Documents, Downloads), macOS asks
   to let KeeperFX access files there — click **Allow**.
 

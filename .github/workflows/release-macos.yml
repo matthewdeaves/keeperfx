@@ -4,13 +4,13 @@ name: Release macOS app
 # GitHub Release asset so people can grab it without a GitHub login and drop it
 # next to their existing KeeperFX install. Not part of the upstream macOS PR.
 #
-# Cut a release by pushing a tag like `macos-v1.4.0`, or run it manually
-# (Actions -> Release macOS app -> Run workflow). Manual runs update a rolling
-# `macos-latest` prerelease so there's always a current download.
+# Run it manually (Actions -> Release macOS app -> Run workflow) to update a
+# rolling, ad-hoc-signed `macos-latest` prerelease. Tagged `macos-v*` releases
+# are no longer built here: since macos-v1.6.0 they are universal (arm64 +
+# x86_64), Developer ID signed and notarised, built locally with
+# tools/build_macos_universal_deps.sh and `make -f macos.mk UNIVERSAL=1`, and
+# uploaded by hand. A tag push must not publish an unsigned build over them.
 on:
-  push:
-    tags:
-      - 'macos-v*'
   workflow_dispatch:
 
 permissions:
